@@ -12,6 +12,7 @@ allow (the rules guarantee at least one of the four bounds holds):
   * n <= 30                            -> meet in the middle
   * otherwise                          -> Pareto frontier (exact fallback)
 Items with weight > W or value 0 can never help and are dropped first.
+Meet in the middle prunes both halves to their Pareto frontiers.
 """
 
 import bisect
@@ -73,9 +74,19 @@ def solve_mitm(items, W):
             lw.append(w)
             lv.append(v)
     ans = 0
-    for w, v in subsets(right):
-        if w > W:
-            continue
+    # Prune the right subsets to their Pareto frontier too (same dominance
+    # argument as for the left half): a right subset beaten on both weight
+    # and value by another right subset can never be part of an optimum.
+    rp = subsets(right)
+    rp.sort()
+    rw, rv = [], []
+    best = -1
+    for w, v in rp:
+        if v > best:
+            best = v
+            rw.append(w)
+            rv.append(v)
+    for w, v in zip(rw, rv):
         i = bisect.bisect_right(lw, W - w) - 1
         if i >= 0:
             tot = v + lv[i]
